@@ -6,7 +6,7 @@
 
 ## 背景
 
-`cordis.App` 只有唯一一个调度 goroutine，且用户回调（`Plugin.Apply`、`Dispose`、事件监听器）**天然运行在其中**——见 `App` 的文档注释：「所有 Context/Fiber 上的 API 必须在调度器 goroutine 内调用……外部 goroutine 一律通过 `Do` / `DoSync` 进入」。
+`cordis.App` 只有唯一一个调度 goroutine，且用户回调（`Component.Apply`、`Dispose`、事件监听器）**天然运行在其中**——见 `App` 的文档注释：「所有 Context/Fiber 上的 API 必须在调度器 goroutine 内调用……外部 goroutine 一律通过 `Do` / `DoSync` 进入」。
 
 这条性质是 cordis 复刻 JS 事件循环语义的前提，也是它代价的来源：**任何 I/O 阻塞都会冻结整个分片的装配、卸载与服务发布**。而 agent 平台的数据面天然是 I/O：模型调用是长尾的（秒级），工具执行可能是任意长，流式输出是持续的。
 
