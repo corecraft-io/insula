@@ -481,12 +481,12 @@ func watcherName(name string) string { return "caps-watch-" + name }
 
 // Watcher 返回声明单个依赖的探测插件，句柄直接闭包在里面。
 //
-// 适用于**命令式**挂载（`ctx.Plugin(h.Watcher(name), nil)`），
+// 适用于**命令式**挂载（`ctx.Use(h.Watcher(name), nil)`），
 // 例如自检与测试。经 loader 的入口树装配时必须用 WatcherPlugin：
 // loader 的插件解析是「名字 → 一个定义」的静态映射，闭包在这里的
 // 句柄无法按租户区分。
-func (h *Handle) Watcher(name string) *cordis.Plugin {
-	return &cordis.Plugin{
+func (h *Handle) Watcher(name string) *cordis.Component {
+	return &cordis.Component{
 		Name:   watcherName(name),
 		Inject: map[string]any{name: nil},
 		Apply: func(ctx *cordis.Context, _ any) error {
@@ -504,8 +504,8 @@ func (h *Handle) Watcher(name string) *cordis.Plugin {
 //
 // Config 类型不符时经 Validate 报错，入口停在可恢复的 FAILED 状态，
 // 而不是在 Apply 里 panic 成一个只有栈帧能解释的现场。
-func WatcherPlugin(name string) *cordis.Plugin {
-	return &cordis.Plugin{
+func WatcherPlugin(name string) *cordis.Component {
+	return &cordis.Component{
 		Name:   watcherName(name),
 		Inject: map[string]any{name: nil},
 		Validate: func(cfg any) (any, error) {
@@ -527,9 +527,9 @@ func WatcherPlugin(name string) *cordis.Plugin {
 // 覆盖的是 realm.Services() 而不是仅数据面三项：guard 之类的服务
 // 也需要「存在即可用」的探活，且让清单由 realm 单一来源派生，
 // 将来新增服务不会漏挂 Watcher。
-func (h *Handle) Watchers() []*cordis.Plugin {
+func (h *Handle) Watchers() []*cordis.Component {
 	names := realm.Services()
-	out := make([]*cordis.Plugin, 0, len(names))
+	out := make([]*cordis.Component, 0, len(names))
 	for _, name := range names {
 		out = append(out, h.Watcher(name))
 	}
@@ -558,8 +558,8 @@ func WatcherPluginNames() []string {
 //
 // 注册出去的是 Handle 自身：会话级组件若需要在 cordis 内部读到能力
 // 快照，Inject("caps") 即可，不必绕到数据面。
-func PublisherPlugin() *cordis.Plugin {
-	return &cordis.Plugin{
+func PublisherPlugin() *cordis.Component {
+	return &cordis.Component{
 		Name: realm.PluginCapsProbe,
 		Validate: func(cfg any) (any, error) {
 			h, ok := cfg.(*Handle)

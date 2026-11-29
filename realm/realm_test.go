@@ -223,8 +223,8 @@ func newTree(t *testing.T) *cordis.Loader {
 	t.Helper()
 	app := cordis.New()
 	t.Cleanup(app.Close)
-	return cordis.NewLoader(app, func(name string) (*cordis.Plugin, error) {
-		return &cordis.Plugin{
+	return cordis.NewLoader(app, func(name string) (*cordis.Component, error) {
+		return &cordis.Component{
 			Name:  name,
 			Apply: func(*cordis.Context, any) error { return nil },
 		}, nil

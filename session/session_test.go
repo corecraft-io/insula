@@ -365,11 +365,11 @@ func newHarness(t *testing.T) *harness {
 	t.Helper()
 	h := &harness{t: t, app: cordis.New(), ctxs: make(map[string]*cordis.Context)}
 	base := session.Plugin()
-	h.loader = cordis.NewLoader(h.app, func(name string) (*cordis.Plugin, error) {
+	h.loader = cordis.NewLoader(h.app, func(name string) (*cordis.Component, error) {
 		if name != realm.PluginSession {
 			return nil, fmt.Errorf("unknown plugin %q", name)
 		}
-		return &cordis.Plugin{
+		return &cordis.Component{
 			Name:     base.Name,
 			Validate: base.Validate,
 			Apply: func(ctx *cordis.Context, cfg any) error {

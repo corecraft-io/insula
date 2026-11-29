@@ -414,8 +414,8 @@ func (e *Entry) Close() {
 //
 // 逆操作绑定 Close：会话入口卸载 → cordis 按 LIFO 回收效果 →
 // 临时空间被清空。清理的触发点来自生命周期而不是调用方纪律。
-func Plugin() *cordis.Plugin {
-	return &cordis.Plugin{
+func Plugin() *cordis.Component {
+	return &cordis.Component{
 		Name: realm.PluginSession,
 		Validate: func(cfg any) (any, error) {
 			e, ok := cfg.(*Entry)

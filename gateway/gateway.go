@@ -417,8 +417,8 @@ func (p *Pool) Handle(t ident.Tenant) *Handle { return &Handle{pool: p, tenant: 
 // 依赖未满足并撤销它们——这就是反应式降级，业务代码里不必写任何
 // if unhealthy 分支。check 的求值时机见包注释：它需要 Publish 触发，
 // 因此插件在 Apply 里把自己登记进 Watch。
-func Plugin() *cordis.Plugin {
-	return &cordis.Plugin{
+func Plugin() *cordis.Component {
+	return &cordis.Component{
 		Name: realm.PluginModelGateway,
 		Validate: func(cfg any) (any, error) {
 			h, ok := cfg.(*Handle)
@@ -435,9 +435,9 @@ func Plugin() *cordis.Plugin {
 // Provider 返回把瘦句柄注册进租户隔离域的插件（**命令式**挂载用）。
 //
 // 经 loader 装配时应改用 Plugin() + 入口 Config；这里保留一个把租户
-// 闭包进去的形态，供 ctx.Plugin(...) 直接挂载与测试使用。
-func (p *Pool) Provider(t ident.Tenant) *cordis.Plugin {
-	return &cordis.Plugin{
+// 闭包进去的形态，供 ctx.Use(...) 直接挂载与测试使用。
+func (p *Pool) Provider(t ident.Tenant) *cordis.Component {
+	return &cordis.Component{
 		Name: realm.PluginModelGateway,
 		Apply: func(ctx *cordis.Context, _ any) error {
 			return applyHandleFor(ctx, p.Handle(t))

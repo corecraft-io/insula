@@ -274,7 +274,7 @@ func TestUnhealthyPoolTearsDownDependents(t *testing.T) {
 	}
 
 	var consumer *cordis.Fiber
-	consumerPlugin := &cordis.Plugin{
+	consumerPlugin := &cordis.Component{
 		Name:   "consumer",
 		Inject: map[string]any{realm.ServiceModels: nil},
 		Apply: func(*cordis.Context, any) error {
@@ -285,11 +285,11 @@ func TestUnhealthyPoolTearsDownDependents(t *testing.T) {
 	}
 
 	run(func(ctx *cordis.Context) {
-		if _, err := scope(ctx).Plugin(p.Provider(a), nil); err != nil {
+		if _, err := scope(ctx).Use(p.Provider(a), nil); err != nil {
 			t.Fatal(err)
 		}
 		var err error
-		consumer, err = scope(ctx).Plugin(consumerPlugin, nil)
+		consumer, err = scope(ctx).Use(consumerPlugin, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

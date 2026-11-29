@@ -70,11 +70,11 @@ func (t *fakeTools) Call(context.Context, caps.Invocation) (caps.ToolResult, err
 //
 // guard 是必需能力，因此这里总是注册一份（每个 provider 一份独立策略，
 // 顺带让隔离断言能覆盖它）。要测「缺 guard」用 providerWithoutGuard。
-func provider(models caps.Models, mem caps.Memory, tools caps.Tools) *cordis.Plugin {
+func provider(models caps.Models, mem caps.Memory, tools caps.Tools) *cordis.Component {
 	return provide(models, mem, tools, guard.NewPolicy(guard.Default(), nil))
 }
 
-func providerWithoutGuard(models caps.Models, mem caps.Memory, tools caps.Tools) *cordis.Plugin {
+func providerWithoutGuard(models caps.Models, mem caps.Memory, tools caps.Tools) *cordis.Component {
 	return provide(models, mem, tools, nil)
 }
 
@@ -89,8 +89,8 @@ func reflectiveNil(v any) bool {
 	return false
 }
 
-func provide(models caps.Models, mem caps.Memory, tools caps.Tools, g *guard.Policy) *cordis.Plugin {
-	return &cordis.Plugin{
+func provide(models caps.Models, mem caps.Memory, tools caps.Tools, g *guard.Policy) *cordis.Component {
+	return &cordis.Component{
 		Name: "fake-tenant-services",
 		Apply: func(ctx *cordis.Context, _ any) error {
 			for _, kv := range []struct {
@@ -150,13 +150,13 @@ func TestTwoTenantsGetTheirOwnCapabilities(t *testing.T) {
 	toolsA, toolsB := &fakeTools{tag: "A"}, &fakeTools{tag: "B"}
 
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(provider(modelsA, memA, toolsA), nil)
-		scope(ctx, "#t-bbb").Plugin(provider(modelsB, memB, toolsB), nil)
+		scope(ctx, "#t-aaa").Use(provider(modelsA, memA, toolsA), nil)
+		scope(ctx, "#t-bbb").Use(provider(modelsB, memB, toolsB), nil)
 		for _, w := range hA.Watchers() {
-			scope(ctx, "#t-aaa").Plugin(w, nil)
+			scope(ctx, "#t-aaa").Use(w, nil)
 		}
 		for _, w := range hB.Watchers() {
-			scope(ctx, "#t-bbb").Plugin(w, nil)
+			scope(ctx, "#t-bbb").Use(w, nil)
 		}
 	})
 
@@ -196,10 +196,10 @@ func TestMissingOptionalCapabilityDegradesWithoutBlocking(t *testing.T) {
 	hA := caps.NewHandle(ident.Tenant("tenant-a"))
 	h.run(func(ctx *cordis.Context) {
 		// 只注册 models 与 memory，不注册 tools。
-		scope(ctx, "#t-aaa").Plugin(provider(&fakeModels{tag: "A", healthy: true},
+		scope(ctx, "#t-aaa").Use(provider(&fakeModels{tag: "A", healthy: true},
 			&fakeMemory{tag: "A"}, nil), nil)
 		for _, w := range hA.Watchers() {
-			scope(ctx, "#t-aaa").Plugin(w, nil)
+			scope(ctx, "#t-aaa").Use(w, nil)
 		}
 	})
 
@@ -227,10 +227,10 @@ func TestMissingRequiredCapabilityBlocksRun(t *testing.T) {
 
 	hA := caps.NewHandle(ident.Tenant("tenant-a"))
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(provider(nil,
+		scope(ctx, "#t-aaa").Use(provider(nil,
 			&fakeMemory{tag: "A"}, &fakeTools{tag: "A"}), nil)
 		for _, w := range hA.Watchers() {
-			scope(ctx, "#t-aaa").Plugin(w, nil)
+			scope(ctx, "#t-aaa").Use(w, nil)
 		}
 	})
 
@@ -251,10 +251,10 @@ func TestMissingGuardBlocksRun(t *testing.T) {
 
 	hA := caps.NewHandle(ident.Tenant("tenant-a"))
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(providerWithoutGuard(
+		scope(ctx, "#t-aaa").Use(providerWithoutGuard(
 			&fakeModels{tag: "A", healthy: true}, &fakeMemory{tag: "A"}, &fakeTools{tag: "A"}), nil)
 		for _, w := range hA.Watchers() {
-			scope(ctx, "#t-aaa").Plugin(w, nil)
+			scope(ctx, "#t-aaa").Use(w, nil)
 		}
 	})
 
@@ -278,15 +278,15 @@ func TestGuardPolicyIsPerTenant(t *testing.T) {
 	hA := caps.NewHandle(ident.Tenant("tenant-a"))
 	hB := caps.NewHandle(ident.Tenant("tenant-b"))
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(provider(&fakeModels{tag: "A", healthy: true},
+		scope(ctx, "#t-aaa").Use(provider(&fakeModels{tag: "A", healthy: true},
 			&fakeMemory{tag: "A"}, &fakeTools{tag: "A"}), nil)
-		scope(ctx, "#t-bbb").Plugin(provider(&fakeModels{tag: "B", healthy: true},
+		scope(ctx, "#t-bbb").Use(provider(&fakeModels{tag: "B", healthy: true},
 			&fakeMemory{tag: "B"}, &fakeTools{tag: "B"}), nil)
 		for _, w := range hA.Watchers() {
-			scope(ctx, "#t-aaa").Plugin(w, nil)
+			scope(ctx, "#t-aaa").Use(w, nil)
 		}
 		for _, w := range hB.Watchers() {
-			scope(ctx, "#t-bbb").Plugin(w, nil)
+			scope(ctx, "#t-bbb").Use(w, nil)
 		}
 	})
 
@@ -315,11 +315,11 @@ func TestSnapshotEmptiesWhenTenantTearsDown(t *testing.T) {
 
 	var watchers = make(map[string]*cordis.Fiber)
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(provider(&fakeModels{tag: "A", healthy: true},
+		scope(ctx, "#t-aaa").Use(provider(&fakeModels{tag: "A", healthy: true},
 			&fakeMemory{tag: "A"}, &fakeTools{tag: "A"}), nil)
 		// 按服务名逐个挂载，才能按服务名精确拆除。
 		for _, name := range realm.Services() {
-			f, err := scope(ctx, "#t-aaa").Plugin(hA.Watcher(name), nil)
+			f, err := scope(ctx, "#t-aaa").Use(hA.Watcher(name), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -376,10 +376,10 @@ func TestDuplicateWatcherUsesRefcount(t *testing.T) {
 	hA := caps.NewHandle(ident.Tenant("tenant-a"))
 	var first, second *cordis.Fiber
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(provider(&fakeModels{tag: "A", healthy: true},
+		scope(ctx, "#t-aaa").Use(provider(&fakeModels{tag: "A", healthy: true},
 			&fakeMemory{tag: "A"}, &fakeTools{tag: "A"}), nil)
-		first, _ = scope(ctx, "#t-aaa").Plugin(hA.Watcher(realm.ServiceModels), nil)
-		second, _ = scope(ctx, "#t-aaa").Plugin(hA.Watcher(realm.ServiceModels), nil)
+		first, _ = scope(ctx, "#t-aaa").Use(hA.Watcher(realm.ServiceModels), nil)
+		second, _ = scope(ctx, "#t-aaa").Use(hA.Watcher(realm.ServiceModels), nil)
 	})
 	// 这里只看 models 是否在册：本用例没有挂 memory 的 Watcher，
 	// 所以不能用 Ready()（它要求必需能力齐备）。
@@ -448,7 +448,7 @@ func TestTypedNilCapabilityCountsAsUnusable(t *testing.T) {
 	// 注意：提供者必须注册在隔离域内。直接在 DoSync 闭包里 ctx.Provide
 	// 用的是 app.root，落在默认域——隔离域里的 Watcher 看不见它，
 	// 测试就会因为「什么都没提供」而通过，掩盖真正要验的那条。
-	typedNil := &cordis.Plugin{
+	typedNil := &cordis.Component{
 		Name: "typed-nil-provider",
 		Apply: func(c *cordis.Context, _ any) error {
 			var nilPolicy *guard.Policy
@@ -463,9 +463,9 @@ func TestTypedNilCapabilityCountsAsUnusable(t *testing.T) {
 		},
 	}
 	h.run(func(ctx *cordis.Context) {
-		scope(ctx, "#t-aaa").Plugin(typedNil, nil)
+		scope(ctx, "#t-aaa").Use(typedNil, nil)
 		for _, w := range hA.Watchers() {
-			scope(ctx, "#t-aaa").Plugin(w, nil)
+			scope(ctx, "#t-aaa").Use(w, nil)
 		}
 	})
 

@@ -142,8 +142,8 @@ func (d Deps) warn(msg string, args ...any) {
 // 它是 loader 的 resolve 参数的来源。注意这里是**静态映射**——
 // 每个名字一个定义，租户差异全部经入口 Config 传入。这正是
 // "每个租户各持一份插件实例"挂不上入口树的原因（见各包的 Plugin()）。
-func PluginTable() map[string]*cordis.Plugin {
-	table := map[string]*cordis.Plugin{
+func PluginTable() map[string]*cordis.Component {
+	table := map[string]*cordis.Component{
 		realm.PluginModelGateway: gateway.Plugin(),
 		realm.PluginMemoryStore:  memory.Plugin(),
 		realm.PluginToolRegistry: tools.Plugin(),
@@ -161,9 +161,9 @@ func PluginTable() map[string]*cordis.Plugin {
 }
 
 // Resolver 返回可直接交给 loader.NewLoader 的解析函数。
-func Resolver() func(name string) (*cordis.Plugin, error) {
+func Resolver() func(name string) (*cordis.Component, error) {
 	table := PluginTable()
-	return func(name string) (*cordis.Plugin, error) {
+	return func(name string) (*cordis.Component, error) {
 		p, ok := table[name]
 		if !ok {
 			return nil, fmt.Errorf("insula/tenant: unknown plugin %q", name)

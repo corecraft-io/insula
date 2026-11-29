@@ -51,8 +51,8 @@ const fanoutRepeats = 20
 //
 // 不用 caps_test.go 里的 provider()：它一次注册四个服务，于是每轮
 // 扇出会连带产生另外三次通知，量到的就不是「一个服务」的扇出。
-func modelsOnlyProvider(m caps.Models) *cordis.Plugin {
-	return &cordis.Plugin{
+func modelsOnlyProvider(m caps.Models) *cordis.Component {
+	return &cordis.Component{
 		Name: "bench-models-only",
 		Apply: func(ctx *cordis.Context, _ any) error {
 			_, err := ctx.Provide(realm.ServiceModels, m, nil)
@@ -93,7 +93,7 @@ func newFanoutCase(b *testing.B, k int) *fanoutCase {
 		for i := 0; i < k; i++ {
 			h := caps.NewHandle(ident.Tenant(fmt.Sprintf("sub-%d", i)))
 			c.handles = append(c.handles, h)
-			if _, err := rc.Plugin(watcher, h); err != nil {
+			if _, err := rc.Use(watcher, h); err != nil {
 				b.Fatalf("挂第 %d 个 Watcher: %v", i, err)
 			}
 		}
@@ -123,7 +123,7 @@ func (c *fanoutCase) fanout(b *testing.B) time.Duration {
 	start := time.Now()
 
 	if !c.app.DoSync(func(ctx *cordis.Context) {
-		if _, err := scope(ctx, c.realmID).Plugin(prov, nil); err != nil {
+		if _, err := scope(ctx, c.realmID).Use(prov, nil); err != nil {
 			b.Fatalf("挂 provider: %v", err)
 		}
 	}) {
@@ -220,7 +220,7 @@ func newCrossRealmCase(b *testing.B, r int) *fanoutCase {
 		for i := 0; i < r; i++ {
 			h := caps.NewHandle(ident.Tenant(fmt.Sprintf("r-%d", i)))
 			c.handles = append(c.handles, h)
-			if _, err := scope(ctx, fanoutRealm(i)).Plugin(watcher, h); err != nil {
+			if _, err := scope(ctx, fanoutRealm(i)).Use(watcher, h); err != nil {
 				b.Fatalf("挂第 %d 个域的 Watcher: %v", i, err)
 			}
 		}
@@ -248,7 +248,7 @@ func (c *fanoutCase) fanoutLastRealm(b *testing.B) time.Duration {
 	start := time.Now()
 
 	if !c.app.DoSync(func(ctx *cordis.Context) {
-		if _, err := scope(ctx, fanoutRealm(last)).Plugin(prov, nil); err != nil {
+		if _, err := scope(ctx, fanoutRealm(last)).Use(prov, nil); err != nil {
 			b.Fatalf("挂 provider: %v", err)
 		}
 	}) {
@@ -329,7 +329,7 @@ func TestFanoutWakesEverySubscriber(t *testing.T) {
 				for i := 0; i < k; i++ {
 					h := caps.NewHandle(ident.Tenant(fmt.Sprintf("s-%d", i)))
 					handles = append(handles, h)
-					if _, err := rc.Plugin(watcher, h); err != nil {
+					if _, err := rc.Use(watcher, h); err != nil {
 						t.Fatalf("挂 Watcher: %v", err)
 					}
 				}
@@ -347,7 +347,7 @@ func TestFanoutWakesEverySubscriber(t *testing.T) {
 
 			if !app.DoSync(func(ctx *cordis.Context) {
 				rc := scope(ctx, realmID)
-				if _, err := rc.Plugin(modelsOnlyProvider(&modelsTag{tag: "on"}), nil); err != nil {
+				if _, err := rc.Use(modelsOnlyProvider(&modelsTag{tag: "on"}), nil); err != nil {
 					t.Fatalf("挂 provider: %v", err)
 				}
 			}) {
