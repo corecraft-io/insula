@@ -148,14 +148,14 @@ func PluginTable() map[string]*cordis.Component {
 		realm.PluginMemoryStore:  memory.Use(),
 		realm.PluginToolRegistry: tools.Use(),
 		realm.PluginLoopGuard:    guard.Use(),
-		realm.PluginCapsProbe:    caps.PublisherPlugin(),
+		realm.PluginCapsProbe:    caps.PublisherUse(),
 		realm.PluginSession:      session.Use(),
 	}
-	for _, name := range caps.WatcherPluginNames() {
-		// WatcherPluginNames 与 WatcherPlugin 从同一个函数派生名字，
+	for _, name := range caps.WatcherUseNames() {
+		// WatcherUseNames 与 WatcherUse 从同一个函数派生名字，
 		// 因此这里取服务名时前缀是已知的。
 		svc := name[len("caps-watch-"):]
-		table[name] = caps.WatcherPlugin(svc)
+		table[name] = caps.WatcherUse(svc)
 	}
 	return table
 }

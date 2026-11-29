@@ -87,7 +87,7 @@ func newFanoutCase(b *testing.B, k int) *fanoutCase {
 		handles: make([]*caps.Handle, 0, k),
 	}
 
-	watcher := caps.WatcherPlugin(realm.ServiceModels)
+	watcher := caps.WatcherUse(realm.ServiceModels)
 	ok := app.DoSync(func(ctx *cordis.Context) {
 		rc := scope(ctx, c.realmID)
 		for i := 0; i < k; i++ {
@@ -215,7 +215,7 @@ func newCrossRealmCase(b *testing.B, r int) *fanoutCase {
 	app := cordis.New()
 	c := &fanoutCase{app: app, handles: make([]*caps.Handle, 0, r)}
 
-	watcher := caps.WatcherPlugin(realm.ServiceModels)
+	watcher := caps.WatcherUse(realm.ServiceModels)
 	ok := app.DoSync(func(ctx *cordis.Context) {
 		for i := 0; i < r; i++ {
 			h := caps.NewHandle(ident.Tenant(fmt.Sprintf("r-%d", i)))
@@ -321,7 +321,7 @@ func TestFanoutWakesEverySubscriber(t *testing.T) {
 	for _, k := range []int{1, 7} {
 		t.Run(fmt.Sprintf("subscribers=%d", k), func(t *testing.T) {
 			realmID := fmt.Sprintf("#fan-%d", k)
-			watcher := caps.WatcherPlugin(realm.ServiceModels)
+			watcher := caps.WatcherUse(realm.ServiceModels)
 			handles := make([]*caps.Handle, 0, k)
 
 			if !app.DoSync(func(ctx *cordis.Context) {

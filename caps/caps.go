@@ -482,7 +482,7 @@ func watcherName(name string) string { return "caps-watch-" + name }
 // Watcher 返回声明单个依赖的探测插件，句柄直接闭包在里面。
 //
 // 适用于**命令式**挂载（`ctx.Use(h.Watcher(name), nil)`），
-// 例如自检与测试。经 loader 的入口树装配时必须用 WatcherPlugin：
+// 例如自检与测试。经 loader 的入口树装配时必须用 WatcherUse：
 // loader 的插件解析是「名字 → 一个定义」的静态映射，闭包在这里的
 // 句柄无法按租户区分。
 func (h *Handle) Watcher(name string) *cordis.Component {
@@ -495,7 +495,7 @@ func (h *Handle) Watcher(name string) *cordis.Component {
 	}
 }
 
-// WatcherPlugin 返回某租户级服务的探测插件**定义**。
+// WatcherUse 返回某租户级服务的探测插件**定义**。
 //
 // 它是经 loader 装配时必须用的形状：一个进程内**一份**定义，
 // 租户身份从入口的 Config 传入（`Config: capsHandle`）。
@@ -504,7 +504,7 @@ func (h *Handle) Watcher(name string) *cordis.Component {
 //
 // Config 类型不符时经 Validate 报错，入口停在可恢复的 FAILED 状态，
 // 而不是在 Apply 里 panic 成一个只有栈帧能解释的现场。
-func WatcherPlugin(name string) *cordis.Component {
+func WatcherUse(name string) *cordis.Component {
 	return &cordis.Component{
 		Name:   watcherName(name),
 		Inject: map[string]any{name: nil},
@@ -536,11 +536,11 @@ func (h *Handle) Watchers() []*cordis.Component {
 	return out
 }
 
-// WatcherPluginNames 返回全部探测插件的名字清单。
+// WatcherUseNames 返回全部探测插件的名字清单。
 //
-// 供 loader 的插件解析表使用：名字必须与 WatcherPlugin 生成的完全一致，
+// 供 loader 的插件解析表使用：名字必须与 WatcherUse 生成的完全一致，
 // 因此这里从同一函数派生而不是手写字符串，避免两处漂移。
-func WatcherPluginNames() []string {
+func WatcherUseNames() []string {
 	names := realm.Services()
 	out := make([]string, 0, len(names))
 	for _, name := range names {
@@ -549,7 +549,7 @@ func WatcherPluginNames() []string {
 	return out
 }
 
-// PublisherPlugin 返回把 Handle 自身注册为 caps 服务的插件定义。
+// PublisherUse 返回把 Handle 自身注册为 caps 服务的插件定义。
 //
 // 为什么需要它：realm.Services() 里声明了 ServiceCaps，而探测依赖是
 // 按"服务是否可解析"表达可用性的——若没有提供者，那个 Watcher 会
@@ -558,7 +558,7 @@ func WatcherPluginNames() []string {
 //
 // 注册出去的是 Handle 自身：会话级组件若需要在 cordis 内部读到能力
 // 快照，Inject("caps") 即可，不必绕到数据面。
-func PublisherPlugin() *cordis.Component {
+func PublisherUse() *cordis.Component {
 	return &cordis.Component{
 		Name: realm.PluginCapsProbe,
 		Validate: func(cfg any) (any, error) {
