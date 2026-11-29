@@ -364,7 +364,7 @@ type harness struct {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	h := &harness{t: t, app: cordis.New(), ctxs: make(map[string]*cordis.Context)}
-	base := session.Plugin()
+	base := session.Use()
 	h.loader = cordis.NewLoader(h.app, func(name string) (*cordis.Component, error) {
 		if name != realm.PluginSession {
 			return nil, fmt.Errorf("unknown plugin %q", name)

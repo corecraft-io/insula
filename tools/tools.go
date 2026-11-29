@@ -452,7 +452,7 @@ func (c *TenantConfig) Registry() *Registry {
 // 租户差异全部经 Config 传入（见 TenantConfig）。注册出去的服务值
 // 是**每租户各一份**的 *Registry，因此两租户的白名单互不可见，
 // 黑盒隔离断言也能通过。
-func Plugin() *cordis.Component {
+func Use() *cordis.Component {
 	return &cordis.Component{
 		Name: realm.PluginToolRegistry,
 		Validate: func(cfg any) (any, error) {

@@ -141,15 +141,15 @@ func (d Deps) warn(msg string, args ...any) {
 //
 // 它是 loader 的 resolve 参数的来源。注意这里是**静态映射**——
 // 每个名字一个定义，租户差异全部经入口 Config 传入。这正是
-// "每个租户各持一份插件实例"挂不上入口树的原因（见各包的 Plugin()）。
+// "每个租户各持一份插件实例"挂不上入口树的原因（见各包的 Use()()）。
 func PluginTable() map[string]*cordis.Component {
 	table := map[string]*cordis.Component{
-		realm.PluginModelGateway: gateway.Plugin(),
-		realm.PluginMemoryStore:  memory.Plugin(),
-		realm.PluginToolRegistry: tools.Plugin(),
-		realm.PluginLoopGuard:    guard.Plugin(),
+		realm.PluginModelGateway: gateway.Use(),
+		realm.PluginMemoryStore:  memory.Use(),
+		realm.PluginToolRegistry: tools.Use(),
+		realm.PluginLoopGuard:    guard.Use(),
 		realm.PluginCapsProbe:    caps.PublisherPlugin(),
-		realm.PluginSession:      session.Plugin(),
+		realm.PluginSession:      session.Use(),
 	}
 	for _, name := range caps.WatcherPluginNames() {
 		// WatcherPluginNames 与 WatcherPlugin 从同一个函数派生名字，

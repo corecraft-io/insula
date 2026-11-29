@@ -541,7 +541,7 @@ func (h *Handle) DropTenant(t ident.Tenant) error {
 //
 // 之所以还能满足「每租户一个实例」的隔离断言：这个定义注册出去的
 // 是**每租户各一份的瘦句柄**，而不是共享的 MemStore 本身。
-func Plugin() *cordis.Component {
+func Use() *cordis.Component {
 	return &cordis.Component{
 		Name: realm.PluginMemoryStore,
 		Validate: func(cfg any) (any, error) {

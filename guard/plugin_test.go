@@ -68,7 +68,7 @@ func TestExceededMatchesErrBudgetExhausted(t *testing.T) {
 // 断言 panic 收场，而不是返回一条能读的错误——而这条路径在有人写错
 // 租户配置时**一定**会被走到，且发生在启动装配期。
 func TestLoopGuardPluginValidatesConfig(t *testing.T) {
-	pl := guard.Plugin()
+	pl := guard.Use()
 	if pl == nil {
 		t.Fatal("Plugin() 必须返回定义")
 	}

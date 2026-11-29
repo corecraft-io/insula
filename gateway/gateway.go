@@ -417,7 +417,7 @@ func (p *Pool) Handle(t ident.Tenant) *Handle { return &Handle{pool: p, tenant: 
 // 依赖未满足并撤销它们——这就是反应式降级，业务代码里不必写任何
 // if unhealthy 分支。check 的求值时机见包注释：它需要 Publish 触发，
 // 因此插件在 Apply 里把自己登记进 Watch。
-func Plugin() *cordis.Component {
+func Use() *cordis.Component {
 	return &cordis.Component{
 		Name: realm.PluginModelGateway,
 		Validate: func(cfg any) (any, error) {

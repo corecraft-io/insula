@@ -309,7 +309,7 @@ func (p *Policy) New(t ident.Tenant, s ident.Session, r ident.Run) *Guard {
 // Plugin 返回预算策略插件**定义**（一个进程内一份）。
 //
 // 租户差异经 Config 传入（`Config: guard.NewPolicy(budget, clock)`）。
-func Plugin() *cordis.Component {
+func Use() *cordis.Component {
 	return &cordis.Component{
 		Name: realm.PluginLoopGuard,
 		Validate: func(cfg any) (any, error) {
