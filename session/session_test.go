@@ -497,6 +497,7 @@ func TestSessionIsolateOnParentGroupBreaksTheSecondSession(t *testing.T) {
 	// 分组入口带 Isolate，子入口不带（这正是错误的写法）。
 	if err := h.create(cordis.EntryOptions{
 		ID: "g-1", Group: true, Isolate: realm.Session(),
+		Name:   realm.PluginSessions, // cordis v0.5.0 起入口必须有名字
 		Config: []cordis.EntryOptions{},
 	}, ""); err != nil {
 		t.Fatalf("create group: %v", err)

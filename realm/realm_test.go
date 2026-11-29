@@ -270,14 +270,15 @@ func TestCheckIsolateDeclarationsAcceptsPrivateRealms(t *testing.T) {
 // 当成未声明而回落。三种都不报错——所以必须由这里拒绝。
 func TestCheckIsolateDeclarationsRejectsEveryNonPrivateValue(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		label any
-		want  string // 错误消息里必须出现的东西
+		name      string
+		label     any
+		want      string // 错误消息里必须出现的东西
+		createErr string // cordis v0.5.0 起，非 bool/string 标签在 Create 时就被拒
 	}{
-		{"shared label", "@shared", "shared realm label"},
-		{"explicit false", false, "removes it from the enclosing realm"},
-		{"nil value", nil, "nil"},
-		{"wrong type", 42, "42"},
+		{"shared label", "@shared", "shared realm label", ""},
+		{"explicit false", false, "removes it from the enclosing realm", ""},
+		{"nil value", nil, "nil", "must be true or a string"},
+		{"wrong type", 42, "42", "must be true or a string"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			loader := newTree(t)
@@ -286,6 +287,14 @@ func TestCheckIsolateDeclarationsRejectsEveryNonPrivateValue(t *testing.T) {
 				Name:    realm.PluginTenantRoot,
 				Isolate: map[string]any{"memory": tc.label},
 			}, "", 0)
+			if tc.createErr != "" {
+				// 这两种值根本进不了树：cordis 自己在入口创建时拒绝。
+				// 哨兵层仍在，但守的是 bool/string 里语义共享的写法。
+				if err == nil || !strings.Contains(err.Error(), tc.createErr) {
+					t.Fatalf("Create err = %v, want containing %q", err, tc.createErr)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatalf("create root: %v", err)
 			}
