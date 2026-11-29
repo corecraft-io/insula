@@ -137,13 +137,16 @@ func (d Deps) warn(msg string, args ...any) {
 	}
 }
 
-// PluginTable 返回平台插件的解析表：插件名 → 插件定义。
+// ComponentTable 是平台插件的解析表：插件名 → 组件定义。
+type ComponentTable map[string]*cordis.Component
+
+// UseTable 返回平台插件的解析表。
 //
 // 它是 loader 的 resolve 参数的来源。注意这里是**静态映射**——
 // 每个名字一个定义，租户差异全部经入口 Config 传入。这正是
 // "每个租户各持一份插件实例"挂不上入口树的原因（见各包的 Use()）。
-func PluginTable() map[string]*cordis.Component {
-	table := map[string]*cordis.Component{
+func UseTable() ComponentTable {
+	table := ComponentTable{
 		realm.PluginModelGateway: gateway.Use(),
 		realm.PluginMemoryStore:  memory.Use(),
 		realm.PluginToolRegistry: tools.Use(),
@@ -162,7 +165,7 @@ func PluginTable() map[string]*cordis.Component {
 
 // Resolver 返回可直接交给 loader.NewLoader 的解析函数。
 func Resolver() func(name string) (*cordis.Component, error) {
-	table := PluginTable()
+	table := UseTable()
 	return func(name string) (*cordis.Component, error) {
 		p, ok := table[name]
 		if !ok {
