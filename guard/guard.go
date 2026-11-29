@@ -306,7 +306,7 @@ func (p *Policy) New(t ident.Tenant, s ident.Session, r ident.Run) *Guard {
 	return New(t, s, r, p.budget, p.clock)
 }
 
-// Plugin 返回预算策略插件**定义**（一个进程内一份）。
+// Use 返回预算策略插件**定义**（一个进程内一份）。
 //
 // 租户差异经 Config 传入（`Config: guard.NewPolicy(budget, clock)`）。
 func Use() *cordis.Component {

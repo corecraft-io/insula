@@ -533,7 +533,7 @@ func (h *Handle) DropTenant(t ident.Tenant) error {
 // cordis 集成
 // ---------------------------------------------------------------------------
 
-// Plugin 返回记忆存储插件**定义**（一个进程内一份）。
+// Use 返回记忆存储插件**定义**（一个进程内一份）。
 //
 // 租户身份从入口 Config 传入（`Config: memory.NewHandle(store, tenant)`）。
 // 这是 loader 要求的形状：resolvePlugin(name) 是「名字 → 一个定义」的

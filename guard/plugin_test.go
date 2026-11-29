@@ -70,7 +70,7 @@ func TestExceededMatchesErrBudgetExhausted(t *testing.T) {
 func TestLoopGuardPluginValidatesConfig(t *testing.T) {
 	pl := guard.Use()
 	if pl == nil {
-		t.Fatal("Plugin() 必须返回定义")
+		t.Fatal("Use() 必须返回定义")
 	}
 	if pl.Name != realm.PluginLoopGuard {
 		t.Errorf("插件名 = %q，期望 %q（它是入口装配的查找键）", pl.Name, realm.PluginLoopGuard)

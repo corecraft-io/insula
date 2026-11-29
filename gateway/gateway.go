@@ -406,7 +406,7 @@ func (h *Handle) Healthy() bool { return h.pool.Healthy() }
 // Handle 返回绑定到某租户的瘦句柄。
 func (p *Pool) Handle(t ident.Tenant) *Handle { return &Handle{pool: p, tenant: t} }
 
-// Plugin 返回网关插件**定义**（一个进程内一份），供 loader 的
+// Use 返回网关插件**定义**（一个进程内一份），供 loader 的
 // 插件解析表使用。
 //
 // 租户身份从入口 Config 传入（`Config: pool.Handle(tenant)`）。
@@ -434,7 +434,7 @@ func Use() *cordis.Component {
 
 // Provider 返回把瘦句柄注册进租户隔离域的插件（**命令式**挂载用）。
 //
-// 经 loader 装配时应改用 Plugin() + 入口 Config；这里保留一个把租户
+// 经 loader 装配时应改用 Use() + 入口 Config；这里保留一个把租户
 // 闭包进去的形态，供 ctx.Use(...) 直接挂载与测试使用。
 func (p *Pool) Provider(t ident.Tenant) *cordis.Component {
 	return &cordis.Component{

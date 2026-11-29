@@ -447,7 +447,7 @@ func (c *TenantConfig) Registry() *Registry {
 	return r
 }
 
-// Plugin 返回工具注册表插件**定义**（一个进程内一份）。
+// Use 返回工具注册表插件**定义**（一个进程内一份）。
 //
 // 租户差异全部经 Config 传入（见 TenantConfig）。注册出去的服务值
 // 是**每租户各一份**的 *Registry，因此两租户的白名单互不可见，

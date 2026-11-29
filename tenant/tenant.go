@@ -141,7 +141,7 @@ func (d Deps) warn(msg string, args ...any) {
 //
 // 它是 loader 的 resolve 参数的来源。注意这里是**静态映射**——
 // 每个名字一个定义，租户差异全部经入口 Config 传入。这正是
-// "每个租户各持一份插件实例"挂不上入口树的原因（见各包的 Use()()）。
+// "每个租户各持一份插件实例"挂不上入口树的原因（见各包的 Use()）。
 func PluginTable() map[string]*cordis.Component {
 	table := map[string]*cordis.Component{
 		realm.PluginModelGateway: gateway.Use(),
@@ -684,7 +684,7 @@ func containsTenant(list []*Tenant, t *Tenant) bool {
 // Stop 递归摘掉整棵子树（loader.go:335-341）。所以会话、会话运行时、
 // 各服务入口都在一次 Remove 里被带走，不需要逐个处理。
 //
-// 会话运行时的 Close 由 cordis 的效果回收触发（session.Plugin 的
+// 会话运行时的 Close 由 cordis 的效果回收触发（session.Use 的
 // Effect 逆操作），它是异步的——因此这里必须等一次 Wait，否则
 // 调用方可能观察到"入口已摘除但临时空间还开着"。
 func (m *Manager) Deprovision(ids []ident.Tenant) error {
@@ -845,7 +845,7 @@ func (m *Manager) Session(t ident.Tenant, s ident.Session) (*Session, error) {
 // history/scratch 就串了——而这恰恰是会话级隔离要防的事。
 //
 // 同时注意这里**没有**静态子入口：会话不挂子入口，会话内的资源都由
-// session.Plugin 直接注册。
+// session.Use 直接注册。
 func (m *Manager) sessionOptions(tn *Tenant, s *Session) cordis.EntryOptions {
 	return cordis.EntryOptions{
 		ID:      s.EntryID,
