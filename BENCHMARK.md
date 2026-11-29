@@ -373,15 +373,15 @@ provisioning, and it is the check rule 5 demands.
 The structural fact that made it quadratic is in `registry.go:9`:
 
 ```go
-// Runtime 同一 Plugin 的全部运行时实例集合。
+// Runtime 同一 Component 的全部运行时实例集合。
 type Runtime struct {
-    plugin *Plugin
+    plugin *Component
     fibers []*Fiber
     index  map[*Fiber]int // 位置索引：使 remove 为 O(1)
 }
 ```
 
-A `Runtime` is keyed by **`*Plugin`**, not by tenant. When a plugin is
+A `Runtime` is keyed by **`*Component`**, not by tenant. When a plugin is
 instantiated once per tenant, that single slice holds one entry per tenant, and
 the old `remove` was both a linear scan and a tail splice over it:
 
@@ -626,7 +626,7 @@ The design listed five. Current status, measured:
 | # | Location | Status |
 | --- | --- | --- |
 | 1 | `app.go` `settled()` — `Wait()` scans all fibers; `Loader.Load` calls `Wait` | **Open, linear and cheap.** Measured in Gate 3: ~3 ns/fiber to N=1000, ~11 ns/fiber at N=10000 (cache, not algorithm). The design predicted "tens to hundreds of ms" at 2 M fibers; the measured law gives ~22 ms. Contained by the batch rule, not fixed |
-| 2 | `registry.go` `Runtime.remove` / `deleteRuntime` — slice splice | **Fixed 2026-10-01, cordis-side.** `Runtime` is keyed by `*Plugin`, so its `fibers` slice held *every instance of that plugin in the whole App*; `remove` scanned it and spliced the tail (92.59% of the frame was `runtime.typedslicecopy`), 7.42% of a profile at N=10000. Now `remove` keeps a position `index` and swaps the removed slot with the tail → O(1); frame dropped below one sample, N=10000 teardown 16 652 → 9 498 ns/tenant (1.75×). `TestRuntimeRemoveConsistency` / `TestRuntimeRemoveThroughDispose` lock the invariant |
+| 2 | `registry.go` `Runtime.remove` / `deleteRuntime` — slice splice | **Fixed 2026-10-01, cordis-side.** `Runtime` is keyed by `*Component`, so its `fibers` slice held *every instance of that plugin in the whole App*; `remove` scanned it and spliced the tail (92.59% of the frame was `runtime.typedslicecopy`), 7.42% of a profile at N=10000. Now `remove` keeps a position `index` and swaps the removed slot with the tail → O(1); frame dropped below one sample, N=10000 teardown 16 652 → 9 498 ns/tenant (1.75×). `TestRuntimeRemoveConsistency` / `TestRuntimeRemoveThroughDispose` lock the invariant |
 | 3 | `reflect.go` `untrack` — slice splice in the inverted index | **Structurally bounded.** The realm bucketing means a tenant-private service's bucket holds only that tenant's subscribers. A platform-wide service in the default realm still has one large bucket. Fixed 2026-09-27 along with the key change. Note that the pre-fix quadratic was *not* `untrack`'s splice but `candidates` scanning every realm's bucket — same index, different function, and the design named the wrong one |
 | 4 | `events.go` `hooksOf` / `EmitFiltered` — copy all listeners, then filter | **Open.** Separate path from `Reflect`; insula does not use it, so it is not on the platform's hot path. A platform that does use cordis events at tenant scale must namespace event names |
 | 5 | `loader.go` `Resolve` — linear scan of `g.children` | **Fixed 2026-09-30, insula-side.** It was measured on insula's own provisioning path: `Manager.verifyAssembly` called `Resolve` once per tenant, and tenants are direct children of the root, so each call scanned all N — 5.22% of one profile at N=10000, below one sample at N=1000, and Gate 1's ≈1.21 exponent. `verifyAssembly` now builds one `Root().Children()` → `*Entry` map per batch instead. N=10000 went 27 549 → 19 297 ns/tenant and the cross-scale spread 1.61× → 1.13×. The cordis function itself is untouched, so any caller outside insula still pays it — see Gate 1 |

@@ -112,14 +112,14 @@ N=10000 × `5x`）里，`cordis.(*Runtime).remove` 在 N=1000 时占 0.5%，N=10
 成立的结构前提是 `Runtime` 的**键**：
 
 ```go
-// Runtime 同一 Plugin 的全部运行时实例集合。
+// Runtime 同一 Component 的全部运行时实例集合。
 type Runtime struct {
-    plugin *Plugin
+    plugin *Component
     fibers []*Fiber // 整个 App 里该插件的全部实例
 }
 ```
 
-`Runtime` 按 `*Plugin` 键，**不按租户**。当某插件每租户实例化一份时，这一个 slice 里就是
+`Runtime` 按 `*Component` 键，**不按租户**。当某插件每租户实例化一份时，这一个 slice 里就是
 N 条，于是 `remove` 对它既线性扫描、又整尾拼接。此前本 ADR 判断「这个机制不成立」——
 那个判断是错的。
 
@@ -192,7 +192,7 @@ insula 侧**，位置 `tenant.(*Manager).verifyAssembly`：原先每租户调一
 
 下一步：按 09-29 段的排序，第 2 处是剩下的唯一 insula 之外的阻塞项。它现在是**注销**这条
 路径上唯一的超线性来源，也是本 ADR 转 Accepted 的前置——建议在 cordis 侧开工时连带把
-「`Runtime` 是否应该继续按 `*Plugin` 键」这个问题一并论证。
+「`Runtime` 是否应该继续按 `*Component` 键」这个问题一并论证。
 
 ### 2026-10-01 —— 第 2 处已修（cordis 侧）
 
@@ -231,7 +231,7 @@ func (rt *Runtime) remove(f *Fiber) {
 **顺序契约未动。** 交换后 `fibers` 不再是插入序，但其唯一读者是 `settled()`（成员/稳定性检查）
 与 `Registry.Delete`（无视顺序地注销全部实例），都不依赖次序；`Registry.Runtimes()` 的返回顺序
 由独立的 `order []*Runtime` 维护，与 `fibers` 无关。09-29 段担心的「`Registry.Runtimes()` 返回
-顺序、依赖通知顺序」因此不受影响。原来挂在这条上的「`Runtime` 是否该继续按 `*Plugin` 键」之问，
+顺序、依赖通知顺序」因此不受影响。原来挂在这条上的「`Runtime` 是否该继续按 `*Component` 键」之问，
 结论是**不必动键**——键只是决定了 slice 长度（按插件聚合全部实例），真正的代价是删除的容器
 选型，与键无关。
 

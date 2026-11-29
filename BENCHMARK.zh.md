@@ -298,15 +298,15 @@ ADR-0007 第 2 处想达到的结论。
 使它成为二次的结构性事实在 `registry.go:9`：
 
 ```go
-// Runtime 同一 Plugin 的全部运行时实例集合。
+// Runtime 同一 Component 的全部运行时实例集合。
 type Runtime struct {
-    plugin *Plugin
+    plugin *Component
     fibers []*Fiber
     index  map[*Fiber]int // 位置索引：使 remove 为 O(1)
 }
 ```
 
-`Runtime` 的键是 **`*Plugin`**，不是租户。当某个插件每租户实例化一份时，这一个 slice 里
+`Runtime` 的键是 **`*Component`**，不是租户。当某个插件每租户实例化一份时，这一个 slice 里
 就装着每租户一条，而旧的 `remove` 对它既线性扫描、又整尾拼接：
 
 ```go
@@ -515,7 +515,7 @@ R 个域各挂一个待激活 Watcher，服务只在**最后一个**域里提供
 | # | 位置 | 现状 |
 | --- | --- | --- |
 | 1 | `app.go` `settled()`——`Wait()` 扫描全部 fiber；`Loader.Load` 调 `Wait` | **未修，但线性且便宜。** 门禁三已量：到 N=1000 约 3 ns/fiber，N=10000 约 11 ns/fiber（缓存，不是算法）。设计预测 200 万 fiber 时是「数十至数百 ms」，而实测规律给出 ~22 ms。靠批量纪律约束，不是修好了 |
-| 2 | `registry.go` `Runtime.remove` / `deleteRuntime`——slice splice | **2026-10-01 修掉，cordis 侧。** `Runtime` 的键是 `*Plugin`，所以它的 `fibers` slice 装着**整个 App 里该插件的全部实例**；`remove` 扫描它并整尾拼接（该帧 92.59% 是 `runtime.typedslicecopy`），N=10000 时占剖面 7.42%。现 `remove` 保留位置 `index` 并与末尾交换 → O(1)；该帧降到不足一个采样，N=10000 注销 16 652 → 9 498 ns/租户（1.75×）。`TestRuntimeRemoveConsistency` / `TestRuntimeRemoveThroughDispose` 锁定不变量 |
+| 2 | `registry.go` `Runtime.remove` / `deleteRuntime`——slice splice | **2026-10-01 修掉，cordis 侧。** `Runtime` 的键是 `*Component`，所以它的 `fibers` slice 装着**整个 App 里该插件的全部实例**；`remove` 扫描它并整尾拼接（该帧 92.59% 是 `runtime.typedslicecopy`），N=10000 时占剖面 7.42%。现 `remove` 保留位置 `index` 并与末尾交换 → O(1)；该帧降到不足一个采样，N=10000 注销 16 652 → 9 498 ns/租户（1.75×）。`TestRuntimeRemoveConsistency` / `TestRuntimeRemoveThroughDispose` 锁定不变量 |
 | 3 | `reflect.go` `untrack`——倒排索引里的 slice splice | **结构性受控。** 按域分桶后，租户私有服务的桶里只有该租户的订阅方。默认域里的平台级服务仍有一个大桶。2026-09-27 随键的改造一并处理。注意修复前的二次项**不是** `untrack` 的拼接，而是 `candidates` 遍历了每个域的桶——同一个索引，不同的函数，设计点错了名 |
 | 4 | `events.go` `hooksOf` / `EmitFiltered`——先取全量再过滤 | **未修。** 与 `Reflect` 是两条通路；insula 没有用它，所以不在平台热路径上。凡在租户规模上真用 cordis 事件的平台，必须把事件名命名空间化 |
 | 5 | `loader.go` `Resolve`——线性扫描 `g.children` | **已于 2026-09-30 在 insula 侧修掉。** 它曾在 insula 自己的开通路径上被量到：`Manager.verifyAssembly` 每租户调一次 `Resolve`，而租户是根的直接子节点，所以每次调用扫过全部 N 个——N=10000 的一个剖面里占 5.22%，N=1000 时不到一个采样，这正是门禁一的 ≈1.21 指数。现在 `verifyAssembly` 每批建一张 `Root().Children()` → `*Entry` 映射来查。N=10000 从 27 549 降到 19 297 ns/租户，跨规模离散度从 1.61 倍降到 1.13 倍。**cordis 那个函数本身没动**，insula 之外的调用方仍然要付这笔钱——见门禁一 |
